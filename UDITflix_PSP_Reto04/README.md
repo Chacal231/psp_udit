@@ -142,7 +142,7 @@ git init
 git add .
 git commit -m "PSP Reto 04 Prueba A - UDITflix"
 git branch -M main
-git remote add origin https://github.com/Chacal231/UDITflix_PSP_Reto04.git
+git remote add origin https://github.com/Chacal231/psp_udit/UDITflix_PSP_Reto04.git
 git push -u origin main
 ```
 
