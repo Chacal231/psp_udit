@@ -1,0 +1,55 @@
+=== UDITflix: gestor de transcodificaci?n ===
+Enviando 6 tareas al pool...
+[ENV?O] intro.mp4
+[ENV?O] teaser.mp4
+[ENV?O] episodio-1.mp4
+[ENV?O] creditos.mp4
+[ENV?O] avance.mp4
+[ENV?O] final.mp4
+[INICIO] intro.mp4 comienza. Activas: 1
+[INICIO] final.mp4 comienza. Activas: 2
+[ESPERA] avance.mp4 espera una plaza. Activas: 2
+[ESPERA] creditos.mp4 espera una plaza. Activas: 2
+[ESPERA] episodio-1.mp4 espera una plaza. Activas: 2
+[ESPERA] teaser.mp4 espera una plaza. Activas: 2
+[COMPLETADO] intro.mp4. Total completadas: 1
+[LIBERACION] intro.mp4 libera una plaza. Activas: 1
+[INICIO] avance.mp4 comienza. Activas: 2
+[ESPERA] teaser.mp4 espera una plaza. Activas: 2
+[ESPERA] episodio-1.mp4 espera una plaza. Activas: 2
+[RESULTADO] intro.mp4 transcodificado correctamente
+[ESPERA] creditos.mp4 espera una plaza. Activas: 2
+[COMPLETADO] final.mp4. Total completadas: 2
+[LIBERACION] final.mp4 libera una plaza. Activas: 1
+[INICIO] teaser.mp4 comienza. Activas: 2
+[ESPERA] creditos.mp4 espera una plaza. Activas: 2
+[ESPERA] episodio-1.mp4 espera una plaza. Activas: 2
+[COMPLETADO] avance.mp4. Total completadas: 3
+[LIBERACION] avance.mp4 libera una plaza. Activas: 1
+[INICIO] creditos.mp4 comienza. Activas: 2
+[ESPERA] episodio-1.mp4 espera una plaza. Activas: 2
+[COMPLETADO] creditos.mp4. Total completadas: 4
+[LIBERACION] creditos.mp4 libera una plaza. Activas: 1
+[INICIO] episodio-1.mp4 comienza. Activas: 2
+[COMPLETADO] teaser.mp4. Total completadas: 5
+[LIBERACION] teaser.mp4 libera una plaza. Activas: 1
+[RESULTADO] teaser.mp4 transcodificado correctamente
+[COMPLETADO] episodio-1.mp4. Total completadas: 6
+[LIBERACION] episodio-1.mp4 libera una plaza. Activas: 0
+[RESULTADO] episodio-1.mp4 transcodificado correctamente
+[RESULTADO] creditos.mp4 transcodificado correctamente
+[RESULTADO] avance.mp4 transcodificado correctamente
+[RESULTADO] final.mp4 transcodificado correctamente
+
+=== RESUMEN FINAL ===
+Tareas enviadas: 6
+Tareas completadas: 6
+Maximo simultaneo observado: 2
+Operaciones activas al finalizar: 0
+Estados finales:
+ - creditos.mp4: COMPLETADO
+ - final.mp4: COMPLETADO
+ - avance.mp4: COMPLETADO
+ - episodio-1.mp4: COMPLETADO
+ - intro.mp4: COMPLETADO
+ - teaser.mp4: COMPLETADO
