@@ -149,6 +149,6 @@ git push -u origin main
 ## 12. Entrega
 
 - **Perfil de GitHub:** https://github.com/Chacal231
-- **Repositorio del reto:** pendiente de crear. Si utilizas el nombre `UDITflix_PSP_Reto04`, la URL será https://github.com/Chacal231/UDITflix_PSP_Reto04
+- **Repositorio del reto:** pendiente de crear. Si utilizas el nombre `UDITflix_PSP_Reto04`, la URL será https://github.com/Chacal231/udit_psp/UDITflix_PSP_Reto04
 
 Antes de entregar, publica esta misma carpeta en GitHub y comprueba que el ZIP contiene la misma versión del código.
