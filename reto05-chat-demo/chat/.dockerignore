@@ -1,0 +1,4 @@
+# Lo que NO entra en la imagen de Docker
+.env
+.env.*
+target/
