@@ -31,3 +31,29 @@ No he añadido datos compartidos nuevos. `UNIDO` se envía con `SesionCliente.en
 - `mvn test` → **20 pruebas en verde** (18 de los pasos 1 a 7 y 2 nuevas del reto).
 - A mano: arrancar `ServidorWebSocket`, abrir `http://localhost:5500/prueba-websocket.html` y conectar. Aparece "Te has unido a con-general".
 - Con `ClienteConsola` (TCP) se ve la línea `<< {"evento":"UNIDO","conversacionId":"con-general"}`.
+
+---
+
+# Pasos 8 y 9: app Flutter, nube y APK
+
+| Qué | Dónde |
+|---|---|
+| Servidor en la nube (Render, Docker) | `wss://udit-chat-daniel.onrender.com` |
+| Base de datos | MongoDB Atlas, base `udit_chat`, colección `mensajes` |
+| App Flutter | `app/lib/main.dart` (pantalla de nombre y pantalla de chat) |
+| APK | [Descargar desde Google Drive](https://drive.google.com/file/d/1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe/view?usp=sharing) |
+| Código QR del APK | `qr-apk-udit-chat.png` |
+
+![QR para descargar el APK](qr-apk-udit-chat.png)
+
+**Cómo se ha hecho**
+
+- `chat/Dockerfile` compila con Maven y arranca `ServidorWebSocket` con un JRE pequeño. Render lo construye desde la rama `mi-chat` (carpeta `reto05-chat-demo/chat`).
+- La clave de MongoDB **no** está en el código ni en la imagen: Render la recibe como variable de entorno `MONGODB_URI`. El puerto lo pone Render en `PORT` y el servidor lo lee.
+- La app elige el servidor al compilar, sin cambiar el código:
+  `flutter build apk --release --dart-define=SERVIDOR=wss://udit-chat-daniel.onrender.com`
+- El `AndroidManifest.xml` declara el permiso `INTERNET`, sin el cual el APK de release no conecta.
+- La app habla el mismo protocolo que la página HTML y la consola: envía `UNIRSE` y `ENVIAR`, y trata `HISTORIAL`, `UNIDO`, `MENSAJE` y `ERROR`. Muestra la hora de cada mensaje.
+- El APK no se sube a Git (`build/` está en el `.gitignore` de Flutter); se comparte por Drive con este QR.
+
+**Nota:** el plan gratuito de Render se duerme tras un rato sin uso; la primera conexión puede tardar cerca de un minuto.
