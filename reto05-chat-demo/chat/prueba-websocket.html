@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Prueba WebSocket - UDIT Chat</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 2em auto; }
+  input, button { font-size: 1em; padding: 0.3em; }
+  #registro { border: 1px solid #ccc; height: 320px; overflow-y: auto;
+              padding: 0.5em; margin-top: 1em; font-family: monospace; font-size: 0.9em; }
+  .error { color: #b00020; }
+  .sistema { color: #666; }
+</style>
+</head>
+<body>
+  <h1>UDIT Chat · prueba WebSocket</h1>
+
+  <p>
+    Servidor: <input id="servidor" value="ws://localhost:8080" size="28">
+    Nombre: <input id="nombre" value="ana" size="10">
+    <button id="conectar">Conectar</button>
+  </p>
+  <p>
+    <input id="texto" size="50" placeholder="Escribe un mensaje" disabled>
+    <button id="enviar" disabled>Enviar</button>
+  </p>
+
+  <div id="registro"></div>
+
+<script>
+  // Mismo protocolo que el cliente de consola: un JSON por evento.
+  const CONVERSACION = "con-general";
+  let socket = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function anotar(texto, clase) {
+    const linea = document.createElement("div");
+    linea.textContent = texto;
+    if (clase) linea.className = clase;
+    $("registro").appendChild(linea);
+    $("registro").scrollTop = $("registro").scrollHeight;
+  }
+
+  // Convierte "2026-12-03T18:00:00Z" en la hora local "19:00:00".
+  function hora(fechaIso) {
+    return new Date(fechaIso).toLocaleTimeString();
+  }
+
+  function mostrarMensaje(m) {
+    anotar("[" + hora(m.enviadoEn) + "] " + m.emisorId + ": " + m.texto);
+  }
+
+  $("conectar").onclick = () => {
+    socket = new WebSocket($("servidor").value);
+
+    socket.onopen = () => {
+      anotar("Conectado", "sistema");
+      // Lo primero siempre es UNIRSE; si no, el servidor responde NO_PARTICIPANTE.
+      socket.send(JSON.stringify({
+        evento: "UNIRSE", conversacionId: CONVERSACION, usuarioId: $("nombre").value
+      }));
+      $("texto").disabled = false;
+      $("enviar").disabled = false;
+      $("conectar").disabled = true;
+    };
+
+    // Cada evento que llega del servidor: miramos el "sobre" (evento) y decidimos.
+    socket.onmessage = (e) => {
+      const datos = JSON.parse(e.data);
+      switch (datos.evento) {
+        case "MENSAJE":
+          mostrarMensaje(datos.mensaje);
+          break;
+        case "HISTORIAL":
+          anotar("--- Historial (" + datos.mensajes.length + " mensajes) ---", "sistema");
+          datos.mensajes.forEach(mostrarMensaje);
+          anotar("--- Fin del historial ---", "sistema");
+          break;
+        case "UNIDO":
+          anotar("Te has unido a " + datos.conversacionId, "sistema");
+          break;
+        case "ERROR":
+          anotar("ERROR " + datos.codigo + ": " + datos.mensaje, "error");
+          break;
+        default:
+          anotar("<< " + e.data, "sistema");
+      }
+    };
+
+    socket.onclose = () => {
+      anotar("Conexión cerrada", "sistema");
+      $("texto").disabled = true;
+      $("enviar").disabled = true;
+      $("conectar").disabled = false;
+    };
+
+    socket.onerror = () => anotar("No se pudo conectar con " + $("servidor").value, "error");
+  };
+
+  function enviar() {
+    // El cliente solo manda conversación y texto: id, emisor y fecha los pone el servidor.
+    socket.send(JSON.stringify({
+      evento: "ENVIAR", conversacionId: CONVERSACION, texto: $("texto").value
+    }));
+    $("texto").value = "";
+    $("texto").focus();
+  }
+
+  $("enviar").onclick = enviar;
+  $("texto").addEventListener("keydown", (e) => { if (e.key === "Enter") enviar(); });
+</script>
+</body>
+</html>
