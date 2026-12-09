@@ -3,7 +3,7 @@
          Flutter solo lo añade solo en las versiones de depuración. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="UDIT Chat"
+        android:label="UDIT Chat Daniel"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

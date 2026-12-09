@@ -15,8 +15,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.udit_chat"
+        // Identificador ÚNICO de la app en Android. Con el de ejemplo (com.example.udit_chat)
+        // chocaba con la app del profesor, que se creó con el mismo comando: Android no deja
+        // instalar dos apps con el mismo identificador firmadas por ordenadores distintos.
+        applicationId = "es.udit.chat.danielbaeza"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -41,7 +41,8 @@ No he añadido datos compartidos nuevos. `UNIDO` se envía con `SesionCliente.en
 | Servidor en la nube (Render, Docker) | `wss://udit-chat-daniel.onrender.com` |
 | Base de datos | MongoDB Atlas, base `udit_chat`, colección `mensajes` |
 | App Flutter | `app/lib/main.dart` (pantalla de nombre y pantalla de chat) |
-| APK | [Descargar desde Google Drive](https://drive.google.com/file/d/1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe/view?usp=sharing) |
+| APK | [Descarga directa](https://drive.usercontent.google.com/download?id=1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe&export=download&confirm=t) · [ver en Drive](https://drive.google.com/file/d/1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe/view?usp=sharing) |
+| Id. de la app en Android | `es.udit.chat.danielbaeza` (nombre visible: «UDIT Chat Daniel») |
 | Código QR del APK | `qr-apk-udit-chat.png` |
 
 ![QR para descargar el APK](qr-apk-udit-chat.png)
@@ -54,6 +55,8 @@ No he añadido datos compartidos nuevos. `UNIDO` se envía con `SesionCliente.en
   `flutter build apk --release --dart-define=SERVIDOR=wss://udit-chat-daniel.onrender.com`
 - El `AndroidManifest.xml` declara el permiso `INTERNET`, sin el cual el APK de release no conecta.
 - La app habla el mismo protocolo que la página HTML y la consola: envía `UNIRSE` y `ENVIAR`, y trata `HISTORIAL`, `UNIDO`, `MENSAJE` y `ERROR`. Muestra la hora de cada mensaje.
+- El identificador de la app (`applicationId`) es propio. El de ejemplo, `com.example.udit_chat`, coincidía con el de la app del profesor (creada con el mismo `flutter create`) y Android no dejaba instalar una encima de la otra.
+- El QR descarga el APK directamente (sin pasar por la página de Drive). Al instalar: permitir «Instalar apps desconocidas» y, si avisa Play Protect, «Más detalles → Instalar igualmente» (la app no viene de Google Play).
 - El APK no se sube a Git (`build/` está en el `.gitignore` de Flutter); se comparte por Drive con este QR.
 
 **Nota:** el plan gratuito de Render se duerme tras un rato sin uso; la primera conexión puede tardar cerca de un minuto.
