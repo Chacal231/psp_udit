@@ -178,6 +178,8 @@ class _PantallaNombreState extends State<PantallaNombre> {
                               icon: const Icon(Icons.arrow_forward_rounded),
                               label: const Text('Entrar al chat'),
                               style: FilledButton.styleFrom(
+                                backgroundColor: indigo,
+                                foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 16),
                                 textStyle: const TextStyle(
                                     fontSize: 16, fontWeight: FontWeight.w600),
@@ -253,7 +255,9 @@ class _PantallaChatState extends State<PantallaChat> {
   WebSocketChannel? _canal;
   StreamSubscription<dynamic>? _suscripcion;
   Timer? _reintento;
+  Timer? _vigilante;
   int _intentos = 0;
+  bool _yaConectado = false;
   bool _cerrando = false;
   EstadoConexion _estado = EstadoConexion.conectando;
 
@@ -273,6 +277,7 @@ class _PantallaChatState extends State<PantallaChat> {
     // Al salir de la pantalla cerramos la conexión: el servidor nos saca del chat.
     _cerrando = true;
     _reintento?.cancel();
+    _vigilante?.cancel();
     _suscripcion?.cancel();
     _canal?.sink.close();
     _texto.dispose();
@@ -296,6 +301,17 @@ class _PantallaChatState extends State<PantallaChat> {
       cancelOnError: true,
     );
 
+    // Vigilante: mientras Render se despierta, el intento puede quedarse colgado
+    // (ni conecta ni da error). Si en 12 s no nos ha confirmado UNIDO, cortamos
+    // y volvemos a intentarlo.
+    _vigilante?.cancel();
+    _vigilante = Timer(const Duration(seconds: 12), () {
+      if (_canal == canal && _estado != EstadoConexion.conectado) {
+        canal.sink.close();
+        _alCaerse(canal);
+      }
+    });
+
     try {
       await canal.ready;
     } catch (_) {
@@ -316,10 +332,14 @@ class _PantallaChatState extends State<PantallaChat> {
   void _alCaerse(WebSocketChannel canal) {
     if (_cerrando || !mounted || _canal != canal) return;
     _canal = null;
+    _vigilante?.cancel();
     _intentos++;
-    setState(() => _estado = EstadoConexion.reconectando);
+    // Si nunca hemos llegado a entrar, seguimos "conectando" (el servidor se está despertando).
+    setState(() => _estado =
+        _yaConectado ? EstadoConexion.reconectando : EstadoConexion.conectando);
     _reintento?.cancel();
-    _reintento = Timer(Duration(seconds: min(2 * _intentos, 10)), _conectar);
+    final espera = _yaConectado ? min(2 * _intentos, 10) : 3;
+    _reintento = Timer(Duration(seconds: espera), _conectar);
   }
 
   void _enviarJson(Map<String, dynamic> datos) {
@@ -345,7 +365,9 @@ class _PantallaChatState extends State<PantallaChat> {
             ..addAll((datos['mensajes'] as List).map(
                 (m) => Mensaje.desdeJson(m as Map<String, dynamic>)));
         case 'UNIDO':
+          _vigilante?.cancel();
           _estado = EstadoConexion.conectado;
+          _yaConectado = true;
           _intentos = 0;
         case 'MENSAJE':
           {
@@ -545,10 +567,15 @@ Color _colorDe(String nombre) {
   const colores = [
     Color(0xFFE53935), Color(0xFFD81B60), Color(0xFF8E24AA), Color(0xFF5E35B1),
     Color(0xFF1E88E5), Color(0xFF00897B), Color(0xFF43A047), Color(0xFFF4511E),
-    Color(0xFF6D4C41), Color(0xFF00ACC1),
+    Color(0xFF6D4C41), Color(0xFF00ACC1), Color(0xFF3949AB),
   ];
-  final suma = nombre.toLowerCase().codeUnits.fold<int>(0, (a, b) => a + b);
-  return colores[suma % colores.length];
+  // Pequeña función hash: mezcla cada letra para que nombres parecidos
+  // no acaben con el mismo color.
+  var hash = 7;
+  for (final letra in nombre.toLowerCase().codeUnits) {
+    hash = (hash * 131 + letra) & 0x7fffffff;
+  }
+  return colores[hash % colores.length];
 }
 
 class _Avatar extends StatelessWidget {

@@ -44,8 +44,11 @@ No he añadido datos compartidos nuevos. `UNIDO` se envía con `SesionCliente.en
 | APK | [Descarga directa](https://drive.usercontent.google.com/download?id=1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe&export=download&confirm=t) · [ver en Drive](https://drive.google.com/file/d/1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe/view?usp=sharing) |
 | Id. de la app en Android | `es.udit.chat.danielbaeza` (nombre visible: «UDIT Chat Daniel») |
 | Código QR del APK | `qr-apk-udit-chat.png` |
+| Versión web (Flutter web) | https://udit-chat-daniel-web.onrender.com · QR: `qr-web-udit-chat.png` |
 
-![QR para descargar el APK](qr-apk-udit-chat.png)
+| APK (Android) | Web (cualquier navegador) |
+|---|---|
+| ![QR para descargar el APK](qr-apk-udit-chat.png) | ![QR de la versión web](qr-web-udit-chat.png) |
 
 **Cómo se ha hecho**
 
@@ -57,6 +60,9 @@ No he añadido datos compartidos nuevos. `UNIDO` se envía con `SesionCliente.en
 - La app habla el mismo protocolo que la página HTML y la consola: envía `UNIRSE` y `ENVIAR`, y trata `HISTORIAL`, `UNIDO`, `MENSAJE` y `ERROR`. Muestra la hora de cada mensaje.
 - El identificador de la app (`applicationId`) es propio. El de ejemplo, `com.example.udit_chat`, coincidía con el de la app del profesor (creada con el mismo `flutter create`) y Android no dejaba instalar una encima de la otra.
 - El QR descarga el APK directamente (sin pasar por la página de Drive). Al instalar: permitir «Instalar apps desconocidas» y, si avisa Play Protect, «Más detalles → Instalar igualmente» (la app no viene de Google Play).
+- **Diseño de la app**: pantalla de bienvenida con degradado, avatares con la inicial y un color propio por persona, burbujas al estilo de una app de mensajería (las propias a la derecha), mensajes seguidos agrupados, separadores «Hoy/Ayer», hora en cada mensaje, indicador de estado (En línea / Conectando / Reconectando) y modo oscuro automático.
+- **Conexión robusta**: si el servidor de Render está dormido o se corta la conexión, la app lo avisa y **reconecta sola** (un vigilante corta los intentos que se quedan colgados más de 12 s). Al reconectar, el servidor vuelve a mandar el `HISTORIAL`.
+- **Versión web**: el mismo `main.dart` compilado con `flutter build web` se publica en Render como sitio estático (carpeta `chat-web/`). El sitio estático no se duerme; el servidor del chat sí.
 - El APK no se sube a Git (`build/` está en el `.gitignore` de Flutter); se comparte por Drive con este QR.
 
 **Nota:** el plan gratuito de Render se duerme tras un rato sin uso; la primera conexión puede tardar cerca de un minuto.
