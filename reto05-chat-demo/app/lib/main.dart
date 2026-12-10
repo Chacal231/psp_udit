@@ -366,12 +366,17 @@ class _PantallaNombreState extends State<PantallaNombre> {
     super.dispose();
   }
 
-  void _entrar() {
+  /// Evita abrir dos conexiones si se pulsa Intro y el botón casi a la vez.
+  bool _entrando = false;
+
+  Future<void> _entrar() async {
     final nombre = _nombre.text.trim();
-    if (nombre.isEmpty) return;
-    Navigator.of(context).push(
+    if (nombre.isEmpty || _entrando) return;
+    _entrando = true;
+    await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PantallaInicio(nombre: nombre)),
     );
+    _entrando = false; // al volver a esta pantalla se puede entrar otra vez
   }
 
   @override
