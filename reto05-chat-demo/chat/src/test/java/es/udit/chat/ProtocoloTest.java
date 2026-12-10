@@ -3,6 +3,7 @@ package es.udit.chat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -84,5 +85,22 @@ class ProtocoloTest {
 
         assertEquals("ERROR", Protocolo.leerEvento(json));
         assertEquals(true, json.contains("NO_PARTICIPANTE"));
+    }
+
+    // ===== PRIVADO =====
+    @Test
+    void elIdDelChatPrivadoNoDependeDelOrden() {
+        assertEquals("privado:ana:luis", Protocolo.conversacionPrivada("ana", "luis"));
+        assertEquals("privado:ana:luis", Protocolo.conversacionPrivada("luis", "ana"));
+        assertEquals(java.util.List.of("ana", "luis"), Protocolo.participantes("privado:ana:luis"));
+        assertTrue(Protocolo.participantes("con-general").isEmpty());
+        assertTrue(Protocolo.participantes("privado:solo").isEmpty());
+    }
+
+    @Test
+    void unNombreConDosPuntosNoSeAcepta() {
+        ProtocoloException e = assertThrows(ProtocoloException.class, () -> Protocolo.leerUnirse(
+                "{\"evento\":\"UNIRSE\",\"conversacionId\":\"con-general\",\"usuarioId\":\"a:b\"}"));
+        assertEquals(Protocolo.FORMATO_INVALIDO, e.getCodigo());
     }
 }

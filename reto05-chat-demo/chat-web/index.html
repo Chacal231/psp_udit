@@ -1,55 +1,267 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- Flutter sustituye esto por el valor de --base-href al compilar. -->
-  <base href="/">
-
-  <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="UDIT Chat: chat en tiempo real con WebSocket (PSP, 2.º DAM).">
-  <meta name="theme-color" content="#3F51B5">
-
-  <!-- iOS -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="UDIT Chat">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <link rel="icon" type="image/png" href="favicon.png"/>
-  <title>UDIT Chat</title>
-  <link rel="manifest" href="manifest.json">
-
-  <style>
-    /* Pantalla de carga mientras se descarga la app (desaparece con el primer fotograma). */
-    html, body { margin: 0; height: 100%; }
-    #cargando {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 18px;
-      background: linear-gradient(135deg, #3F51B5, #7C4DFF);
-      color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-    #cargando .titulo { font-size: 32px; font-weight: 800; }
-    #cargando .rueda {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 4px solid rgba(255,255,255,.3); border-top-color: #fff;
-      animation: girar 0.9s linear infinite;
-    }
-    @keyframes girar { to { transform: rotate(360deg); } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDIT Chat · Chatea online o descarga la app</title>
+<meta name="description" content="Chat en tiempo real con WebSocket: sala común y chats privados. Úsalo en el navegador o descarga la app para Android.">
+<meta name="theme-color" content="#3F51B5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233F51B5'/%3E%3Cstop offset='1' stop-color='%237C4DFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 20h26a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H28l-9 7v-7h-3a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #3F51B5; --violeta: #7C4DFF; --tinta: #1d1b4b; --gris: #5b5f7a;
+    --fondo: #f6f5ff; --tarjeta: #ffffff; --linea: #e6e3fb;
+    --degradado: linear-gradient(135deg, var(--indigo), var(--violeta));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --tinta: #eceaff; --gris: #b4b2d4; --fondo: #0f0e1d; --tarjeta: #1a1930; --linea: #2c2a4a; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--tinta); background: var(--fondo); line-height: 1.55; }
+  a { color: inherit; }
+  .contenedor { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-  <div id="cargando">
-    <div class="titulo">UDIT Chat</div>
-    <div class="rueda"></div>
-    <div>Cargando…</div>
+
+<!-- ============ CABECERA + PORTADA ============ -->
+<style>
+  .portada { background: var(--degradado); color: #fff; overflow: hidden; position: relative; }
+  .portada::after { content: ""; position: absolute; inset: auto -10% -60px -10%; height: 120px;
+                    background: var(--fondo); border-radius: 50% 50% 0 0; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; }
+  .marca .logo { width: 36px; height: 36px; border-radius: 11px; background: rgba(255,255,255,.18);
+                 display: grid; place-items: center; border: 1px solid rgba(255,255,255,.35); }
+  nav .enlaces a { color: rgba(255,255,255,.88); text-decoration: none; margin-left: 22px; font-weight: 500; font-size: 15px; }
+  nav .enlaces a:hover { color: #fff; }
+  @media (max-width: 640px) { nav .enlaces { display: none; } }
+
+  .heroe { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center;
+           padding: 36px 0 110px; position: relative; z-index: 1; }
+  @media (max-width: 860px) { .heroe { grid-template-columns: 1fr; padding-bottom: 90px; } }
+  .estado { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+            background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); font-size: 14px; font-weight: 500; }
+  .estado .punto { width: 9px; height: 9px; border-radius: 50%; background: #FFD740; box-shadow: 0 0 0 4px rgba(255,215,64,.25); }
+  .estado.listo .punto { background: #69F0AE; box-shadow: 0 0 0 4px rgba(105,240,174,.25); }
+  .estado.error .punto { background: #FF8A80; box-shadow: 0 0 0 4px rgba(255,138,128,.25); }
+  h1 { font-size: clamp(36px, 5.4vw, 58px); line-height: 1.05; letter-spacing: -1.5px; margin: 20px 0 16px; font-weight: 800; text-wrap: balance; }
+  .subtitulo { font-size: 18px; color: rgba(255,255,255,.88); max-width: 520px; margin: 0 0 30px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 14px; }
+  .boton { display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; border-radius: 16px;
+           font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .15s, box-shadow .15s; min-height: 52px; }
+  .boton:hover { transform: translateY(-2px); }
+  .boton:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .boton.primario { background: #fff; color: var(--indigo); box-shadow: 0 10px 30px rgba(20,10,80,.3); }
+  .boton.secundario { background: rgba(255,255,255,.12); color: #fff; border: 1.5px solid rgba(255,255,255,.5); }
+  .boton svg { width: 20px; height: 20px; flex: none; }
+  .nota { margin-top: 16px; font-size: 13px; color: rgba(255,255,255,.75); }
+</style>
+<header class="portada">
+  <div class="contenedor">
+    <nav>
+      <a class="marca" href="./">
+        <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M4 4h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V16H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M21 9.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-1v2.8L16.8 19H12a2 2 0 0 1-1.7-1H16a4 4 0 0 0 4-4V9.5z" opacity=".6"/></svg></span>
+        UDIT Chat
+      </a>
+      <div class="enlaces">
+        <a href="#android">App Android</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="https://github.com/Chacal231/psp_udit/tree/mi-chat/reto05-chat-demo">Código</a>
+      </div>
+    </nav>
+
+    <section class="heroe">
+      <div>
+        <span class="estado" id="estado"><span class="punto"></span><span id="estado-texto">Despertando el servidor…</span></span>
+        <h1>Chatea en tiempo real, en público o en privado</h1>
+        <p class="subtitulo">Una sala común para todos y chats privados entre dos personas. Úsalo ahora en el navegador o instala la app en tu Android.</p>
+        <div class="botones">
+          <a class="boton primario" href="chat/">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 4V6a2 2 0 0 1 2-2z"/></svg>
+            Chatear ahora
+          </a>
+          <a class="boton secundario" id="descargar" href="https://drive.usercontent.google.com/download?id=1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe&amp;export=download&amp;confirm=t">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>
+            Descargar APK
+          </a>
+        </div>
+        <p class="nota">Sin registro: eliges un nombre y entras. App para Android 7.0 o superior (47 MB).</p>
+      </div>
+
+      <!-- Móvil dibujado con CSS: una vista previa de la app -->
+      <div class="movil" aria-hidden="true">
+        <div class="pantalla">
+          <div class="barra"><span class="av" style="background:#1E88E5">L</span><div><b>luis</b><small>&#128274; Chat privado · en línea</small></div></div>
+          <div class="chat">
+            <div class="b otro">¿Has probado el chat privado?</div>
+            <div class="b mio">Sí, ¡y nadie más lo puede leer!</div>
+            <div class="b otro">Y se guarda en MongoDB &#128526;</div>
+            <div class="b mio">Funciona también en el navegador</div>
+          </div>
+          <div class="escribir"><span>Mensaje privado para luis</span><i></i></div>
+        </div>
+      </div>
+    </section>
   </div>
-  <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var c = document.getElementById('cargando');
-      if (c) c.remove();
-    });
-  </script>
-  <script src="flutter_bootstrap.js" async></script>
+</header>
+
+<style>
+  .movil { justify-self: center; width: 290px; height: 560px; border-radius: 42px; padding: 12px;
+           background: #12112a; box-shadow: 0 30px 80px rgba(10,5,60,.45), inset 0 0 0 2px rgba(255,255,255,.08);
+           transform: rotate(3deg); animation: flotar 6s ease-in-out infinite; }
+  @keyframes flotar { 50% { transform: rotate(3deg) translateY(-10px); } }
+  @media (max-width: 860px) { .movil { display: none; } }
+  .pantalla { height: 100%; border-radius: 32px; overflow: hidden; background: #0f0e1d; display: flex; flex-direction: column; }
+  .barra { background: var(--degradado); padding: 22px 14px 12px; display: flex; gap: 10px; align-items: center; color: #fff; }
+  .barra b { display: block; font-size: 15px; }
+  .barra small { font-size: 11px; opacity: .85; }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; border: 2px solid #fff; flex: none; }
+  .chat { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .b { max-width: 80%; padding: 9px 12px; border-radius: 16px; font-size: 13px; line-height: 1.35; }
+  .b.otro { background: #26244a; color: #eceaff; border-top-left-radius: 5px; align-self: flex-start; }
+  .b.mio { background: var(--degradado); color: #fff; border-top-right-radius: 5px; align-self: flex-end; }
+  .escribir { margin: 10px; padding: 10px 12px; border-radius: 20px; background: #26244a; color: #8f8cc0;
+              font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .escribir i { width: 26px; height: 26px; border-radius: 50%; background: var(--degradado); }
+</style>
+
+<!-- ============ ANDROID ============ -->
+<style>
+  .seccion { padding-top: 70px; padding-bottom: 20px; }
+  .seccion h2 { font-size: clamp(28px, 3.6vw, 38px); letter-spacing: -.8px; margin: 0 0 10px; line-height: 1.1; }
+  .seccion .intro { color: var(--gris); font-size: 17px; margin: 0 0 32px; max-width: 640px; }
+  .android { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center;
+             background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 28px; padding: 32px; }
+  @media (max-width: 720px) { .android { grid-template-columns: 1fr; justify-items: center; text-align: left; } }
+  .qr { background: #fff; padding: 14px; border-radius: 20px; box-shadow: 0 8px 30px rgba(60,40,160,.15); }
+  .qr img { display: block; width: 200px; height: 200px; image-rendering: pixelated; }
+  .qr p { margin: 8px 0 0; text-align: center; font-size: 13px; color: #5b5f7a; font-weight: 600; }
+  ol.pasos { list-style: none; counter-reset: paso; padding: 0; margin: 0 0 24px; display: grid; gap: 14px; }
+  ol.pasos li { counter-increment: paso; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  ol.pasos li::before { content: counter(paso); width: 34px; height: 34px; border-radius: 50%; background: var(--degradado);
+                        color: #fff; font-weight: 700; display: grid; place-items: center; }
+  ol.pasos b { display: block; }
+  ol.pasos span { color: var(--gris); font-size: 15px; }
+  .boton.lleno { background: var(--degradado); color: #fff; box-shadow: 0 10px 24px rgba(63,81,181,.35); }
+</style>
+<main>
+<section class="seccion contenedor" id="android">
+  <h2>Instálala en tu Android</h2>
+  <p class="intro">Escanea el código con la cámara del móvil o pulsa el botón desde el propio móvil.</p>
+  <div class="android">
+    <div class="qr">
+      <img src="qr-apk.png" alt="Código QR para descargar el APK de UDIT Chat" width="200" height="200">
+      <p>Escanea para descargar</p>
+    </div>
+    <div>
+      <ol class="pasos">
+        <li><div><b>Descarga el APK</b><span>Se guarda como app-release.apk en Descargas.</span></div></li>
+        <li><div><b>Ábrelo y permite la instalación</b><span>Android pedirá permiso para «instalar apps desconocidas»: actívalo para el navegador.</span></div></li>
+        <li><div><b>Si avisa Play Protect</b><span>Pulsa «Más detalles» y después «Instalar igualmente». Sale porque la app no viene de Google Play.</span></div></li>
+        <li><div><b>Abre «UDIT Chat Daniel»</b><span>Escribe tu nombre y ya estás dentro.</span></div></li>
+      </ol>
+      <a class="boton lleno" href="https://drive.usercontent.google.com/download?id=1NiXm82Fy4pB-Q6rBF1VlRU2CcEjR0Uqe&amp;export=download&amp;confirm=t">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>
+        Descargar APK
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CÓMO FUNCIONA ============ -->
+<style>
+  .tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 860px) { .tarjetas { grid-template-columns: 1fr; } }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 24px; padding: 26px; }
+  .tarjeta .icono { width: 48px; height: 48px; border-radius: 14px; background: var(--degradado);
+                    display: grid; place-items: center; margin-bottom: 16px; }
+  .tarjeta .icono svg { width: 24px; height: 24px; fill: #fff; }
+  .tarjeta h3 { margin: 0 0 8px; font-size: 19px; }
+  .tarjeta p { margin: 0; color: var(--gris); font-size: 15px; }
+  code { font-size: .92em; background: rgba(124,77,255,.12); padding: 1px 6px; border-radius: 6px; }
+</style>
+<section class="seccion contenedor" id="como-funciona">
+  <h2>Cómo funciona</h2>
+  <p class="intro">Un servidor en Java atiende a todos los clientes a la vez: web, Android, consola y la página de pruebas hablan el mismo protocolo JSON.</p>
+  <div class="tarjetas">
+    <article class="tarjeta">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <h3>Tiempo real con WebSocket</h3>
+      <p>La conexión se queda abierta: cada mensaje llega al instante a todos los que están en la conversación. El servidor gestiona los hilos y usa estructuras seguras como <code>ConcurrentHashMap</code>.</p>
+    </article>
+    <article class="tarjeta">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9zm-8-2a3 3 0 0 1 6 0v2H9z"/></svg></div>
+      <h3>Chats privados</h3>
+      <p>Cada chat privado se llama <code>privado:ana:luis</code>. El servidor comprueba quién entra: solo esas dos personas pueden leerlo, y dos usuarios no pueden usar el mismo nombre a la vez.</p>
+    </article>
+    <article class="tarjeta">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 3.8 3 6v12c0 2.2 4 4 9 4s9-1.8 9-4V6c0-2.2-4-4-9-4zm0 2c4.4 0 7 1.5 7 2s-2.6 2-7 2-7-1.5-7-2 2.6-2 7-2zm7 14c0 .5-2.6 2-7 2s-7-1.5-7-2v-2.3C6.6 16.5 9.2 17 12 17s5.4-.5 7-1.3zm0-5c0 .5-2.6 2-7 2s-7-1.5-7-2v-2.3C6.6 11.5 9.2 12 12 12s5.4-.5 7-1.3z"/></svg></div>
+      <h3>Historial en MongoDB</h3>
+      <p>Los mensajes se guardan en MongoDB Atlas. Al entrar en una conversación, el servidor te manda los últimos 50 mensajes, aunque se haya reiniciado.</p>
+    </article>
+  </div>
+</section>
+</main>
+
+<!-- ============ PIE ============ -->
+<style>
+  footer { margin-top: 70px; padding: 30px 0 40px; border-top: 1px solid var(--linea); color: var(--gris); font-size: 14px; }
+  footer .contenedor { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+</style>
+<footer>
+  <div class="contenedor">
+    <span>Daniel Baeza Jiménez · Programación de Servicios y Procesos · 2.º DAM (UDIT)</span>
+    <span>Java · WebSocket · MongoDB · Flutter · Render</span>
+  </div>
+</footer>
+
+<script>
+{
+  // Despierta el servidor del chat en cuanto se abre la página (el plan gratis
+  // de Render lo duerme). Así, al pulsar "Chatear ahora", ya está listo.
+  const SERVIDOR = 'wss://udit-chat-daniel.onrender.com';
+  const estado = document.getElementById('estado');
+  const texto = document.getElementById('estado-texto');
+  const inicio = Date.now();
+  let terminado = false;
+
+  function poner(clase, mensaje) {
+    estado.className = 'estado ' + clase;
+    texto.textContent = mensaje;
+  }
+
+  function probar() {
+    if (terminado) return;
+    let ws;
+    try { ws = new WebSocket(SERVIDOR); } catch (e) { return reintentar(); }
+    const limite = setTimeout(() => { try { ws.close(); } catch (e) {} reintentar(); }, 12000);
+    ws.onopen = () => {
+      clearTimeout(limite);
+      terminado = true;
+      poner('listo', 'Servidor en línea · listo para chatear');
+      ws.close();
+    };
+    ws.onerror = () => { clearTimeout(limite); reintentar(); };
+  }
+
+  function reintentar() {
+    if (terminado) return;
+    if (Date.now() - inicio > 150000) {
+      poner('error', 'El servidor no responde ahora mismo');
+      return;
+    }
+    setTimeout(probar, 3000);
+  }
+
+  probar();
+}
+</script>
 </body>
 </html>

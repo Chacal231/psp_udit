@@ -30,6 +30,9 @@ public class ServidorWebSocket extends WebSocketServer {
         super(new InetSocketAddress(puerto));
         this.gestor = gestor;
         setReuseAddr(true); // permite rearrancar enseguida en el mismo puerto
+        // ===== PRIVADO: cada 30 s comprueba que los clientes siguen vivos (ping).
+        // Así una conexión muerta deja libre su nombre enseguida.
+        setConnectionLostTimeout(30);
     }
 
     /** Se conecta un cliente nuevo: le creamos su sesión. */

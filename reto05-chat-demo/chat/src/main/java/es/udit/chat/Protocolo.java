@@ -23,12 +23,28 @@ public final class Protocolo {
     public static final String HISTORIAL = "HISTORIAL";
     // ===== RETO: confirma al cliente que ha entrado en la conversación =====
     public static final String UNIDO = "UNIDO";
+    // ===== PRIVADO: lista de usuarios conectados (se manda a todos al entrar/salir alguien) =====
+    public static final String USUARIOS = "USUARIOS";
 
     // --- Códigos de error (los mismos que en docs/diseno-chat.md, apartado 4.4) ---
     public static final String FORMATO_INVALIDO = "FORMATO_INVALIDO";
     public static final String MENSAJE_INVALIDO = "MENSAJE_INVALIDO";
     //**** Añade esta constante debajo de MENSAJE_INVALIDO: ****
     public static final String NO_PARTICIPANTE = "NO_PARTICIPANTE";
+    // ===== PRIVADO: intentar entrar en un chat privado ajeno =====
+    public static final String NO_PERMITIDO = "NO_PERMITIDO";
+    // ===== PRIVADO: ya hay alguien conectado con ese nombre =====
+    public static final String NOMBRE_EN_USO = "NOMBRE_EN_USO";
+
+    /**
+     * ===== PRIVADO: una conversación privada se llama "privado:ana:luis",
+     * con los dos nombres en orden alfabético. Así ana y luis calculan el
+     * MISMO id sin ponerse de acuerdo, y el servidor sabe quién puede entrar.
+     */
+    public static final String PREFIJO_PRIVADO = "privado:";
+
+    /** Longitud máxima de un nombre de usuario. */
+    public static final int MAX_NOMBRE = 20;
 
     /** Longitud máxima del texto de un mensaje, según el diseño. */
     public static final int MAX_TEXTO = 1000;
@@ -85,6 +101,12 @@ public final class Protocolo {
         if (estaVacio(unirse.conversacionId()) || estaVacio(unirse.usuarioId())) {
             throw new ProtocoloException(FORMATO_INVALIDO, "Faltan conversacionId o usuarioId");
         }
+        // ===== PRIVADO: el nombre forma parte del id de los chats privados,
+        // así que no puede llevar ":" (el separador) ni ser demasiado largo.
+        if (unirse.usuarioId().contains(":") || unirse.usuarioId().length() > MAX_NOMBRE) {
+            throw new ProtocoloException(FORMATO_INVALIDO,
+                    "El nombre no puede tener ':' ni más de " + MAX_NOMBRE + " caracteres");
+        }
         return unirse;
     }
 
@@ -132,6 +154,44 @@ public final class Protocolo {
         objeto.addProperty("evento", UNIDO);
         objeto.addProperty("conversacionId", conversacionId);
         return GSON.toJson(objeto);
+    }
+
+    /** ===== PRIVADO: construye {"evento":"USUARIOS","usuarios":["ana","luis",...]}. */
+    public static String usuariosJson(List<String> usuarios) {
+        JsonObject objeto = new JsonObject();
+        objeto.addProperty("evento", USUARIOS);
+        objeto.add("usuarios", GSON.toJsonTree(usuarios));
+        return GSON.toJson(objeto);
+    }
+
+    // ------------------------------------------------------------------
+    // ===== PRIVADO: conversaciones privadas entre dos usuarios
+    // ------------------------------------------------------------------
+
+    /** Id del chat privado entre dos usuarios: el mismo sea cual sea el orden. */
+    public static String conversacionPrivada(String usuarioA, String usuarioB) {
+        boolean aPrimero = usuarioA.compareTo(usuarioB) <= 0;
+        return PREFIJO_PRIVADO + (aPrimero ? usuarioA + ":" + usuarioB : usuarioB + ":" + usuarioA);
+    }
+
+    /** ¿Es una conversación privada? */
+    public static boolean esPrivada(String conversacionId) {
+        return conversacionId.startsWith(PREFIJO_PRIVADO);
+    }
+
+    /**
+     * Los dos participantes de un chat privado, o una lista vacía si el id
+     * no tiene la forma "privado:nombre1:nombre2".
+     */
+    public static List<String> participantes(String conversacionId) {
+        if (!esPrivada(conversacionId)) {
+            return List.of();
+        }
+        String[] partes = conversacionId.substring(PREFIJO_PRIVADO.length()).split(":", -1);
+        if (partes.length != 2 || partes[0].isBlank() || partes[1].isBlank()) {
+            return List.of();
+        }
+        return List.of(partes[0], partes[1]);
     }
 
     /** Construye {"evento":"ERROR","codigo":"...","mensaje":"..."} listo para enviar. */

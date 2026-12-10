@@ -1,5 +1,6 @@
 package es.udit.chat;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -18,6 +19,8 @@ public class SesionCliente implements CanalCliente {
 
     // volatile: varios hilos pueden leer este valor, y así todos ven el último.
     private volatile String usuarioId = "anonimo";
+    // ===== PRIVADO: ¿ya ha reservado su nombre en el gestor?
+    private volatile boolean registrado = false;
 
     public SesionCliente(GestorConversaciones gestor, Consumer<String> envio) {
         this.gestor = gestor;
@@ -42,18 +45,49 @@ public class SesionCliente implements CanalCliente {
 
     private void manejarUnirse(String linea) throws ProtocoloException {
         Protocolo.Unirse unirse = Protocolo.leerUnirse(linea);
-        usuarioId = unirse.usuarioId();
+        String conversacion = unirse.conversacionId();
+
+        // ===== PRIVADO: la primera vez que se une, reservamos su nombre.
+        boolean primeraVez = !registrado;
+        if (primeraVez) {
+            if (!gestor.registrarUsuario(unirse.usuarioId(), this)) {
+                throw new ProtocoloException(Protocolo.NOMBRE_EN_USO,
+                        "Ya hay alguien conectado como " + unirse.usuarioId());
+            }
+            usuarioId = unirse.usuarioId();
+            registrado = true;
+        } else if (!usuarioId.equals(unirse.usuarioId())) {
+            // Con la misma conexión no se puede cambiar de nombre (ni hacerse pasar por otro).
+            throw new ProtocoloException(Protocolo.NO_PERMITIDO, "No puedes cambiar de nombre");
+        }
+
+        // ===== PRIVADO: a un chat privado solo pueden entrar sus dos participantes.
+        if (Protocolo.esPrivada(conversacion)) {
+            List<String> participantes = Protocolo.participantes(conversacion);
+            if (participantes.isEmpty()) {
+                throw new ProtocoloException(Protocolo.FORMATO_INVALIDO,
+                        "Un chat privado se llama privado:nombre1:nombre2");
+            }
+            if (!participantes.contains(usuarioId)) {
+                throw new ProtocoloException(Protocolo.NO_PERMITIDO,
+                        "Ese chat privado no es tuyo");
+            }
+        }
         // ===== MONGO: antes de unirle, le mandamos los mensajes anteriores.
         // En este orden, un mensaje nuevo nunca le llega antes que el historial.
         // (Limitación: un mensaje publicado justo entre estas dos líneas no le
         // llegaría. Es muy improbable y en una demo lo aceptamos.)
-        enviar(Protocolo.historialJson(unirse.conversacionId(),
-                gestor.historial(unirse.conversacionId())));
-        gestor.unir(unirse.conversacionId(), this);
+        enviar(Protocolo.historialJson(conversacion, gestor.historial(conversacion)));
+        gestor.unir(conversacion, this);
         // ===== RETO: confirmamos la entrada SOLO a quien se ha unido.
         // Antes de esto el cliente no sabía si el UNIRSE había funcionado.
-        enviar(Protocolo.unidoJson(unirse.conversacionId()));
-        System.out.println(usuarioId + " se unió a " + unirse.conversacionId());
+        enviar(Protocolo.unidoJson(conversacion));
+        System.out.println(usuarioId + " se unió a " + conversacion);
+
+        // ===== PRIVADO: si acaba de llegar, todos reciben la lista nueva de conectados.
+        if (primeraVez) {
+            gestor.avisarUsuarios();
+        }
     }
 
     private void manejarEnviar(String linea) throws ProtocoloException {

@@ -1,6 +1,7 @@
 package es.udit.chat;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +20,13 @@ public class GestorConversaciones {
     // ConcurrentHashMap permite que varios hilos lean y modifiquen el mapa
     // a la vez sin corromperlo (con un HashMap normal NO sería seguro).
     private final Map<String, Set<CanalCliente>> conversaciones = new ConcurrentHashMap<>();
+
+    // ===== PRIVADO: nombre de usuario -> su conexión. Sirve para:
+    //  - no dejar que dos personas usen el mismo nombre a la vez,
+    //  - saber quién está conectado (evento USUARIOS),
+    //  - hacer llegar un mensaje privado aunque el otro no haya abierto el chat.
+    // También es un ConcurrentHashMap: lo tocan todos los hilos.
+    private final Map<String, CanalCliente> usuarios = new ConcurrentHashMap<>();
 
     // ===== MONGO: el contador AtomicLong se sustituye por UUID =====
     // Con persistencia, un contador volvería a 1 al reiniciar el servidor y
@@ -63,6 +71,43 @@ public class GestorConversaciones {
         for (Set<CanalCliente> unidos : conversaciones.values()) {
             unidos.remove(canal);
         }
+        // ===== PRIVADO: deja libre su nombre y avisa a los demás de que se ha ido.
+        if (usuarios.values().remove(canal)) {
+            avisarUsuarios();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // ===== PRIVADO: usuarios conectados
+    // ------------------------------------------------------------------
+
+    /**
+     * Reserva un nombre para esta conexión. Devuelve false si otra conexión
+     * ya lo está usando. putIfAbsent es ATÓMICO: si dos hilos intentan coger
+     * el mismo nombre a la vez, solo uno lo consigue (sin synchronized).
+     */
+    public boolean registrarUsuario(String nombre, CanalCliente canal) {
+        CanalCliente anterior = usuarios.putIfAbsent(nombre, canal);
+        return anterior == null || anterior == canal;
+    }
+
+    /** Nombres conectados ahora mismo, en orden alfabético. */
+    public List<String> usuariosConectados() {
+        List<String> nombres = new ArrayList<>(usuarios.keySet());
+        nombres.sort(String.CASE_INSENSITIVE_ORDER);
+        return nombres;
+    }
+
+    /** Manda a todos los conectados la lista actualizada de usuarios. */
+    public void avisarUsuarios() {
+        String json = Protocolo.usuariosJson(usuariosConectados());
+        for (CanalCliente canal : usuarios.values()) {
+            try {
+                canal.enviar(json);
+            } catch (RuntimeException e) {
+                System.err.println("No se pudo avisar a un cliente: " + e.getMessage());
+            }
+        }
     }
 
     /** ¿Está este cliente en la conversación? Sirve para el error NO_PARTICIPANTE. */
@@ -94,6 +139,15 @@ public class GestorConversaciones {
             repositorio.guardar(mensaje);
         } catch (RuntimeException e) {
             System.err.println("No se pudo guardar el mensaje: " + e.getMessage());
+        }
+
+        // ===== PRIVADO: en un chat privado, el mensaje tiene que llegar al otro
+        // aunque todavía no haya abierto ese chat. Si está conectado, lo unimos.
+        for (String participante : Protocolo.participantes(conversacionId)) {
+            CanalCliente canal = usuarios.get(participante);
+            if (canal != null) {
+                unir(conversacionId, canal);
+            }
         }
 
         // Convertimos a JSON UNA sola vez y se lo mandamos a todos.
